@@ -1,0 +1,455 @@
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import openpyxl
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
+
+# ----------------------------------------------------------
+# Windows console encoding compatibility
+# ----------------------------------------------------------
+if sys.platform.startswith("win"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
+
+def parse_boolean(value):
+    """Parse common English and Persian boolean values."""
+    if pd.isna(value):
+        return False
+    value_str = str(value).strip().lower()
+    true_values = {
+        "true", "1", "1.0", "yes", "y", "بله", "دارد", "مصرف می‌کند", "صحیح"
+    }
+    return value_str in true_values
+
+
+def clean_and_prepare_data(file_path):
+    """Read the input workbook, clean column names, and apply defaults."""
+    file_path = Path(file_path).resolve()
+    if not file_path.exists():
+        raise FileNotFoundError(f"Input file not found at: {file_path}")
+
+    excel_file = pd.ExcelFile(file_path)
+    sheet_name = "Patient_Data" if "Patient_Data" in excel_file.sheet_names else 0
+    df = pd.read_excel(file_path, sheet_name=sheet_name)
+
+    df = df.loc[:, ~df.columns.duplicated()].copy()
+    df.columns = [str(column).strip() for column in df.columns]
+
+    numeric_defaults = {
+        "Dry_Weight": 60.0,
+        "Pre_HD_Weight": 60.0,
+        "Hb": 11.0,
+        "Ferritin": 200.0,
+        "TSAT": 25.0,
+        "Total_Ca": 9.0,
+        "Albumin": 4.0,
+        "Phosphate": 4.5,
+        "iPTH": 300.0,
+        "Potassium": 4.5,
+        "Sodium": 138.0,
+        "Kt_V": 1.4,
+        "Current_Sevelamer_Tabs": 0,
+        "Days_On_Aluminum": 0,
+        "Dialysis_Duration_Hours": 4.0,
+        "Dialysate_Na": 138.0,
+        "Residual_Urine_Volume_mL_24h": 0.0,
+        "IntraHD_Fluid_Intake_mL": 0.0,
+        "PreHD_BP_Systolic": 130.0,
+    }
+
+    for column, default_value in numeric_defaults.items():
+        if column not in df.columns:
+            df[column] = default_value
+        else:
+            df[column] = pd.to_numeric(df[column], errors="coerce").fillna(default_value)
+
+    boolean_columns = [
+        "Takes_Digoxin",
+        "Takes_RAAS",
+        "Recurrent_Intradialytic_Hypotension",
+    ]
+
+    for column in boolean_columns:
+        if column not in df.columns:
+            df[column] = False
+        else:
+            df[column] = df[column].apply(parse_boolean)
+
+    return df
+
+
+def generate_narrative_report(row):
+    """Generates an organized, clinical consultation-grade summary note for each patient."""
+    p_id = row.get("Patient_ID", "N/A")
+    name = row.get("Patient_Name", "N/A")
+    
+    note = (
+        f"======================================================================\n"
+        f"CLINICAL DECISION SUPPORT REPORT | HEMODIALYSIS PRESCRIPTION REVIEW\n"
+        f"Patient ID: {p_id} | Name: {name}\n"
+        f"======================================================================\n\n"
+        f"1. FLUID & HEMODYNAMIC STATUS:\n"
+        f"   - Dry Weight: {row['Dry_Weight']} kg | Pre-HD Weight: {row['Pre_HD_Weight']} kg\n"
+        f"   - IDWG: {row['IDWG_%']}% ({row['IDWG_Alert']})\n"
+        f"   - Target Ultrafiltration Volume: {row['Target_UF_Volume_L']} L (Session: {row['Dialysis_Duration_Hours']} hrs)\n"
+        f"   - Calculated UFR: {row['UFR_mL_kg_h']} mL/kg/h [{row['UFR_Safety_Alert']}]\n"
+        f"   - Sodium Balance: Serum Na = {row['Sodium']} mEq/L | Dialysate Na = {row['Dialysate_Na']} mEq/L\n"
+        f"     * Gradient: {row['Sodium_Gradient']:+.1f} mEq/L ({row['Sodium_Gradient_Alert']})\n"
+        f"   - Recommendation: {row['Fluid_Management_Plan']}\n"
+        f"   - Dialysate Na Suggestion: {row['Suggested_Dialysate_Na']}\n\n"
+        f"2. ANEMIA & IRON PARAMETERS:\n"
+        f"   - Hemoglobin: {row['Hb']} g/dL | Ferritin: {row['Ferritin']} ng/mL | TSAT: {row['TSAT']}%\n"
+        f"   - Clinical Action: {row['Anemia_Recommendation']}\n\n"
+        f"3. BONE MINERAL METABOLISM & PHOSPHATE CONTROL:\n"
+        f"   - Corrected Calcium: {row['Corrected_Ca']} mg/dL | Albumin: {row['Albumin']} g/dL\n"
+        f"   - Serum Phosphate: {row['Phosphate']} mg/dL | Ca x P Product: {row['Ca_x_P']}\n"
+        f"   - Intact PTH: {row['iPTH']} pg/mL\n"
+        f"   - Phosphate Binder Plan: {row['Phosphate_Management']}\n"
+        f"   - CKD-MBD / Vitamin D / Calcimimetic Plan: {row['CKD_MBD_Recommendation']}\n\n"
+        f"4. ELECTROLYTES & DIALYSIS ADEQUACY:\n"
+        f"   - Serum Potassium: {row['Potassium']} mEq/L (Digoxin: {'Yes' if row['Takes_Digoxin'] else 'No'} | RAASi: {'Yes' if row['Takes_RAAS'] else 'No'})\n"
+        f"   - Recommended Potassium Bath: {row['Potassium_Bath_Rx']}\n"
+        f"   - Dialysis Adequacy (Kt/V): {row['Kt_V']} ({row['Dialysis_Adequacy']})\n"
+        f"----------------------------------------------------------------------\n"
+        f"Note: This report is an algorithmic clinical decision aid and requires\n"
+        f"validation by the attending nephrologist / physician before execution.\n"
+    )
+    return note
+
+
+def export_clinical_reports_to_word(reports_df, word_path):
+    """Export the clinical notes into a formatted .docx document."""
+    try:
+        from docx import Document
+        from docx.shared import Inches, Pt
+    except ImportError:
+        print("[!] Error: 'python-docx' library is not installed.")
+        print("    Run: pip install python-docx")
+        return None
+
+    document = Document()
+
+    section = document.sections[0]
+    section.top_margin = Inches(0.75)
+    section.bottom_margin = Inches(0.75)
+    section.left_margin = Inches(0.75)
+    section.right_margin = Inches(0.75)
+
+    style = document.styles["Normal"]
+    style.font.name = "Consolas"
+    style.font.size = Pt(10)
+    style.paragraph_format.space_after = Pt(0)
+    style.paragraph_format.line_spacing = 1.0
+
+    for index, note in enumerate(reports_df["Comprehensive_Clinical_Note"]):
+        paragraph = document.add_paragraph()
+        if index > 0:
+            paragraph.paragraph_format.page_break_before = True
+
+        paragraph.add_run(note)
+
+    word_path = Path(word_path).resolve()
+    document.save(str(word_path))
+    return word_path
+
+
+def run_dialysis_cdss(input_path, output_path):
+    print(f"[*] Reading input file: {Path(input_path).resolve()}")
+    df = clean_and_prepare_data(input_path)
+
+    if df.empty:
+        print("[!] The input file contains no patient rows.")
+        return
+
+    print("[*] Running clinical decision support calculations...")
+
+    # 1. Fluid & Sodium Calculations
+    df["IDWG_%"] = np.where(
+        df["Dry_Weight"] > 0,
+        ((df["Pre_HD_Weight"] - df["Dry_Weight"]) / df["Dry_Weight"]) * 100,
+        0.0,
+    ).round(2)
+
+    df["Target_UF_Volume_L"] = (
+        np.maximum(0, df["Pre_HD_Weight"] - df["Dry_Weight"])
+        + df["IntraHD_Fluid_Intake_mL"] / 1000.0
+    ).round(2)
+
+    df["UFR_mL_kg_h"] = np.where(
+        (df["Dry_Weight"] > 0) & (df["Dialysis_Duration_Hours"] > 0),
+        (df["Target_UF_Volume_L"] * 1000.0)
+        / (df["Dry_Weight"] * df["Dialysis_Duration_Hours"]),
+        0.0,
+    ).round(2)
+
+    df["Sodium_Gradient"] = (df["Dialysate_Na"] - df["Sodium"]).round(1)
+
+    def evaluate_ufr_alert(ufr):
+        if ufr <= 10.0:
+            return "Low risk"
+        elif ufr <= 13.0:
+            return "Moderate risk - monitor BP"
+        return "High risk - review UF volume and treatment time"
+
+    df["UFR_Safety_Alert"] = df["UFR_mL_kg_h"].apply(evaluate_ufr_alert)
+
+    def evaluate_idwg_alert(idwg):
+        if idwg <= 4.0:
+            return "Within target"
+        elif idwg <= 5.7:
+            return "Borderline - dietary counseling"
+        return "High IDWG - salt & fluid restriction"
+
+    df["IDWG_Alert"] = df["IDWG_%"].apply(evaluate_idwg_alert)
+
+    def evaluate_sodium_gradient_alert(gradient):
+        if gradient > 5.0:
+            return "High positive gradient - risk of post-HD thirst & high IDWG"
+        elif gradient >= 3.0:
+            return "Positive gradient - monitor thirst"
+        elif gradient < -3.0:
+            return "Negative gradient - risk of cramps & hypotension"
+        return "Iso-natremic / No gradient alert"
+
+    df["Sodium_Gradient_Alert"] = df["Sodium_Gradient"].apply(evaluate_sodium_gradient_alert)
+
+    def suggest_dialysate_sodium(row):
+        na = row["Sodium"]
+        hypo = row["Recurrent_Intradialytic_Hypotension"]
+        if na < 135.0:
+            return "For clinician review: 136-138 mEq/L (avoid high positive gradient)"
+        elif na > 145.0:
+            return "For clinician review: assess hypernatremia; individualize"
+        elif hypo:
+            return "For clinician review: consider Na modeling or 140-142 mEq/L"
+        return "Continue current setting (138) and monitor gradient"
+
+    df["Suggested_Dialysate_Na"] = df.apply(suggest_dialysate_sodium, axis=1)
+
+    def create_fluid_management_plan(row):
+        plans = []
+        if row["IDWG_%"] > 5.7 or row["UFR_mL_kg_h"] > 13.0:
+            plans.append("Dietary sodium restriction (<2g/d), dry weight review, consider longer session")
+        elif row["IDWG_%"] > 4.0:
+            plans.append("Dietary sodium and fluid counseling")
+        if row["Sodium_Gradient"] > 5.0:
+            plans.append("Lower dialysate Na to reduce post-dialysis thirst")
+        if row["Residual_Urine_Volume_mL_24h"] >= 500:
+            plans.append("Preserve residual renal function (avoid nephrotoxic insults)")
+        return "; ".join(plans) if plans else "Routine fluid and sodium balance monitoring"
+
+    df["Fluid_Management_Plan"] = df.apply(create_fluid_management_plan, axis=1)
+
+    # 2. Anemia & Iron
+    df["Corrected_Ca"] = (df["Total_Ca"] + 0.8 * (4.0 - df["Albumin"])).round(2)
+    df["Ca_x_P"] = (df["Corrected_Ca"] * df["Phosphate"]).round(2)
+
+    def evaluate_anemia(row):
+        hb = row["Hb"]
+        ferr = row["Ferritin"]
+        tsat = row["TSAT"]
+        if hb > 13.0:
+            esa = "Hold ESA (Hb > 13)"
+        elif hb < 10.0:
+            esa = "Increase ESA dose by 25%"
+        elif 10.0 <= hb <= 11.5:
+            esa = "Maintain current ESA dose (Target Met)"
+        else:
+            esa = "Reduce ESA dose by 25%"
+
+        if ferr > 500.0:
+            iron = "Hold IV Iron (Ferritin > 500)"
+        elif tsat < 20.0 or ferr < 200.0:
+            iron = "Administer IV Iron (Iron deficiency)"
+        else:
+            iron = "Maintain maintenance IV Iron"
+        return f"{esa} | {iron}"
+
+    df["Anemia_Recommendation"] = df.apply(evaluate_anemia, axis=1)
+
+    # 3. Phosphate
+    def evaluate_phosphate(row):
+        p = row["Phosphate"]
+        sev = int(row["Current_Sevelamer_Tabs"])
+        al_days = int(row["Days_On_Aluminum"])
+        if p > 7.0 and al_days < 28:
+            return f"Aluminum Hydroxide (10cc TID) - Day {al_days}/28 (Rescue) + Sevelamer"
+        elif p > 9.0:
+            return "Sevelamer 9 tabs/day (3 TID with meals)"
+        elif p >= 7.5:
+            return "Sevelamer 6 tabs/day (2 TID with meals)"
+        elif p > 5.5:
+            return "Sevelamer 3 tabs/day (1 TID with meals)"
+        elif p < 4.0:
+            return "Reduce or hold phosphate binder (P < 4.0)"
+        return f"Maintain current binder ({sev} tabs/day)"
+
+    df["Phosphate_Management"] = df.apply(evaluate_phosphate, axis=1)
+
+    # 4. CKD-MBD
+    def evaluate_mbd(row):
+        ipth = row["iPTH"]
+        caxp = row["Ca_x_P"]
+        if ipth > 450.0:
+            if caxp > 55.0:
+                return "Cinacalcet 30mg daily (Avoid calcitriol due to Ca x P > 55)"
+            return "Calcitriol IV post-HD QOD"
+        elif ipth < 150.0:
+            return "Reduce/Hold Calcitriol & Cinacalcet (Risk of adynamic bone)"
+        return "Maintain current vitamin D / MBD protocol"
+
+    df["CKD_MBD_Recommendation"] = df.apply(evaluate_mbd, axis=1)
+
+    # 5. Potassium Bath
+    def evaluate_potassium(row):
+        k = row["Potassium"]
+        dig = row["Takes_Digoxin"]
+        if k < 3.8:
+            bath = "K-Bath 3.0 mEq/L"
+        elif k <= 5.5:
+            bath = "K-Bath 2.0 mEq/L"
+        elif k <= 6.5:
+            bath = "K-Bath 1.0 mEq/L"
+        else:
+            bath = "Urgent K-Bath 1.0 mEq/L + ECG Monitoring"
+        if dig and "1.0" in bath:
+            bath += " [Caution: Digoxin interaction; prefer 2.0 with close ECG]"
+        return bath
+
+    df["Potassium_Bath_Rx"] = df.apply(evaluate_potassium, axis=1)
+
+    # 6. Adequacy
+    def evaluate_adequacy(ktv):
+        if ktv >= 2.0:
+            return "Excellent adequacy (Assess 2x/week feasibility)"
+        elif ktv >= 1.2:
+            return "Target met (Adequate dialysis)"
+        elif ktv >= 0.8:
+            return "Suboptimal: Increase blood flow (Qb) & check dialyzer"
+        return "Critical: Review vascular access & add treatment session"
+
+    df["Dialysis_Adequacy"] = df["Kt_V"].apply(evaluate_adequacy)
+
+    # 7. Generate Full Narrative Clinical Summary
+    print("[*] Generating comprehensive narrative reports for each patient...")
+    df["Comprehensive_Clinical_Note"] = df.apply(generate_narrative_report, axis=1)
+
+    reports_df = df[["Patient_ID", "Patient_Name", "Comprehensive_Clinical_Note"]].copy()
+
+    # ----------------------------------------------------------
+    # Export and format Excel workbook
+    # ----------------------------------------------------------
+    print(f"[*] Formatting and saving Excel: {Path(output_path).resolve()}")
+
+    with pd.ExcelWriter(output_path, engine="openpyxl") as writer:
+        df.to_excel(writer, sheet_name="CDSS_Output", index=False)
+        reports_df.to_excel(writer, sheet_name="Patient_Clinical_Reports", index=False)
+
+    workbook = openpyxl.load_workbook(output_path)
+    
+    # Format CDSS_Output Sheet
+    ws1 = workbook["CDSS_Output"]
+    header_font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+    header_fill = PatternFill(start_color="1F4E79", end_color="1F4E79", fill_type="solid")
+    centered = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    thin_border = Border(
+        left=Side(style="thin", color="D3D3D3"),
+        right=Side(style="thin", color="D3D3D3"),
+        top=Side(style="thin", color="D3D3D3"),
+        bottom=Side(style="thin", color="D3D3D3")
+    )
+
+    for cell in ws1[1]:
+        cell.font = header_font
+        cell.fill = header_fill
+        cell.alignment = centered
+        cell.border = thin_border
+
+    for col in ws1.columns:
+        max_len = max(len(str(cell.value or "")) for cell in col)
+        col_letter = get_column_letter(col[0].column)
+        ws1.column_dimensions[col_letter].width = min(max(max_len + 3, 12), 45)
+
+    ws1.freeze_panes = "A2"
+
+    # Format Patient_Clinical_Reports Sheet
+    ws2 = workbook["Patient_Clinical_Reports"]
+    for cell in ws2[1]:
+        cell.font = header_font
+        cell.fill = PatternFill(start_color="203764", end_color="203764", fill_type="solid")
+        cell.alignment = centered
+        cell.border = thin_border
+
+    ws2.column_dimensions["A"].width = 15
+    ws2.column_dimensions["B"].width = 25
+    ws2.column_dimensions["C"].width = 90
+
+    for row in ws2.iter_rows(min_row=2):
+        for cell in row:
+            cell.alignment = Alignment(vertical="top", wrap_text=True)
+            cell.border = thin_border
+
+    ws2.freeze_panes = "A2"
+    workbook.save(output_path)
+    workbook.close()
+
+    abs_excel = Path(output_path).resolve()
+    print(f"[+] Excel workbook saved to: {abs_excel}")
+
+    word_path = abs_excel.with_name("Dialysis_Patient_Clinical_Reports.docx")
+    export_clinical_reports_to_word(reports_df, word_path)
+    print(f"[+] Word reports saved to: {word_path}")
+
+
+def find_input_file(filename="Dialysis_CDSS_Input_Template_Updated.xlsx"):
+    """Smartly locate the input file across common paths and the user's home tree."""
+    script_dir = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
+    cwd = Path.cwd()
+    desktop_dir = Path.home() / "Desktop"
+
+    # 1. Quick check in immediate common directories
+    quick_candidates = [
+        script_dir / filename,
+        cwd / filename,
+        desktop_dir / filename,
+    ]
+    for candidate in quick_candidates:
+        if candidate.exists():
+            return candidate.resolve()
+
+    # 2. Search recursively in the user's home folder (Desktop, Documents, Downloads, etc.)
+    print(f"[*] Searching for '{filename}' across your user directory, please wait...")
+    home_dir = Path.home()
+    try:
+        for match in home_dir.rglob(filename):
+            # Ignore hidden folders or trash/temp paths
+            if not any(part.startswith(".") for part in match.parts):
+                return match.resolve()
+    except Exception as search_err:
+        print(f"[!] Directory search notice: {search_err}")
+
+    return None
+
+
+if __name__ == "__main__":
+    target_filename = "Dialysis_CDSS_Input_Template_Updated.xlsx"
+    input_excel = find_input_file(target_filename)
+
+    if not input_excel:
+        print(f"[!] Could not locate '{target_filename}' anywhere in common paths or your User folder.")
+        print("    Please ensure the file exists or place it next to this script.")
+    else:
+        # Save outputs in the exact same directory where the input file was found
+        output_excel = input_excel.with_name("Dialysis_CDSS_Final_Output_Updated.xlsx")
+        
+        try:
+            run_dialysis_cdss(input_excel, output_excel)
+        except Exception as error:
+            print(f"[!] Processing error: {error}")
