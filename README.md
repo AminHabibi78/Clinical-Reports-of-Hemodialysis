@@ -14,38 +14,6 @@ Patients with End-Stage Renal Disease (ESRD) on maintenance hemodialysis present
 Manual calculation and dosage titration are labor-intensive and susceptible to cognitive overload and omission errors. **Dialysis-CDSS** bridges the gap between raw laboratory informatics and bedside actionability through transparent, deterministic algorithmic workflows.
 
 
-Dialysis_CDSS_Input_v3.xlsx
-         │
-         ▼
- ┌──────────────────────────────────────┐
- │  Ingestion & Normalization Engine    │
- │  - Unit-suffix aliasing              │
- │  - Typo / extreme value guardrails   │
- └──────────────────┬───────────────────┘
-                    │
-         ▼
- ┌──────────────────────────────────────┐
- │      Clinical Calculation Core       │
- │  - Anemia & Iron Kinetics            │
- │  - Corrected Ca & Binder Balance     │
- │  - Ultrafiltration & Bath Adjustments│
- └──────────────────┬───────────────────┘
-                    │
-         ├──────────────────────────────┐
-         ▼                              ▼
- ┌────────────────────────┐   ┌──────────────────────────────┐
- │ Analytical Excel Audit │   │ Narrative Medical Reports    │
- │ (.xlsx with KPIs)      │   │ (.docx with Tables & Alerts) │
- └────────────────────────┘   └──────────────────────────────┘
-
-
-**Resilient Column Mapping Engine:** Standardizes variations between exported laboratory spreadsheets with unit-labeled headers (e.g., `Dry_Weight_kg`, `Hb_g_dL`, `Potassium_mEq_L`) and internal computational engines, preventing silent fallback to default values.
-  **Dual Output Pipelines:**
-  **Structured Quantitative Ledger (`.xlsx`):** Color-coded clinical risk alerts, derived metrics ($Ca_{\text{corr}}$, IDWG, % changes), and dosage differentials.
-  **Comprehensive Narrative Clinical Documents (`.docx`):** Built-in styled clinical tables, patient problem lists, automated narrative summaries, and explicit step-by-step titration directives.
-
-
-
 ## Usage
 1. Place your laboratory input file (`Dialysis_CDSS_Input_v3.xlsx`) in the project directory, Desktop, or Downloads folder.
 2. Run the main processing pipeline:
@@ -84,5 +52,6 @@ The input Excel sheet accepts standard dialysis lab panels:
 | `Current_Sevelamer_Tabs_day` | `Current_Sevelamer_Tabs` | Daily Sevelamer Count (800 mg) | Tabs/day |
 
 
-Clinical Disclaimer
+# Disclaimer
+
 This CDSS is designed as an **assistive diagnostic and therapeutic audit tool** for licensed medical professionals, nephrologists, and dialysis clinical coordinators. It does not replace individualized clinical judgment, consideration of acute intercurrent illnesses (e.g., active sepsis, gastrointestinal bleeding, acute hemolysis), or formal physician-of-record prescriptions.
