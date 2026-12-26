@@ -1,7 +1,5 @@
 # Dialysis-CDSS
-The  Clinical Decision Support System (CDSS) for Hemodialysis Management provides rigorous clinical pharmacology and nephrology principles (congruent with KDIGO guidelines and UpTOdate). An algorithmic, rule-based **Clinical Decision Support System (CDSS)** developed in Python to streamline the longitudinal therapeutic management of patients undergoing maintenance hemodialysis (HD). 
-
-A rule-based **Clinical Decision Support System** for maintenance hemodialysis. It reads a monthly laboratory and medication workbook, applies transparent titration rules, and writes:
+The  Clinical Decision Support System (CDSS) for Hemodialysis Management provides rigorous clinical pharmacology and nephrology principles (congruent with KDIGO guidelines and the UpTodate). An algorithmic, rule-based **Clinical Decision Support System (CDSS)** developed in Python to streamline the longitudinal therapeutic management of patients undergoing maintenance hemodialysis (HD). It reads a monthly laboratory and medication workbook, applies transparent titration rules, and writes:
 
 - `Dialysis_CDSS_Output.xlsx` — full audit (`CDSS_Output`), narrative notes (`Patient_Clinical_Reports`), and a short table (`Treatment_Summary`)
 - `Dialysis_CDSS_Reports.docx` — one physician-style note per patient
