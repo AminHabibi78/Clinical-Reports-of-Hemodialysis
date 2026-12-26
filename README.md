@@ -23,7 +23,7 @@ Manual calculation and dosage titration are labor-intensive and susceptible to c
 3. The pipeline will automatically generate:
    * `Dialysis_CDSS_Output.xlsx` — Tabular clinical calculations and risk audits.
    * `Dialysis_CDSS_Reports.docx` — Ready-to-print nephrology consultation notes.
-   * `Dialysis_CDSS_Summery.xlsx` — A brief report of drugs and dialysis settings in a structured table.
+   * `Dialysis_Treatment_Summery.xlsx` — A brief report of drugs and dialysis settings in a structured table.
 
 ---
 
