@@ -15,14 +15,14 @@ Manual calculation and dosage titration are labor-intensive and susceptible to c
 
 
 ## Usage
-1. Place your laboratory input file (`Dialysis_CDSS_Input_v3.xlsx`) in the project directory, Desktop, or Downloads folder.
+1. Place your laboratory input file (`Dialysis_CDSS_Input.xlsx`) in the project directory, Desktop, or Downloads folder.
 2. Run the main processing pipeline:
    ```bash
-   python run_cdss_final_v3.py
+   dialysis_cdss.py
    ```
 3. The pipeline will automatically generate:
-   * `Dialysis_CDSS_Output_v3.xlsx` — Tabular clinical calculations and risk audits.
-   * `Dialysis_CDSS_Reports_v3.docx` — Ready-to-print nephrology consultation notes with structured tables.
+   * `Dialysis_CDSS_Output.xlsx` — Tabular clinical calculations and risk audits.
+   * `Dialysis_CDSS_Reports.docx` — Ready-to-print nephrology consultation notes with structured tables.
 
 ---
 
