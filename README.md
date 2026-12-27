@@ -23,7 +23,7 @@ Missing critical values are flagged. The engine does not silently treat a missin
 ## Option A: Standalone Executable (Recommended for Clinical Workstations)
 1. Download `dialysis_cdss.exe` from the [Releases](../../releases) tab.
 2. Place your input workbook named `Dialysis_CDSS_Input.xlsx` in the same folder (or on your Desktop/Downloads).
-3. Double-click `dialysis_cdss.exe`. The output workbooks and Word documents will be generated in the same directory.
+3. Double-click `dialysis_cdss.exe` or open it in Terminal. The output workbooks and Word documents will be generated in the same directory.
 
 ## Input columns
 Headers may use the short name or the unit-suffixed alias. Units below are the ones the rules expect.
