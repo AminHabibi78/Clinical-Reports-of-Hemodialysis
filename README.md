@@ -8,7 +8,7 @@ The  Clinical Decision Support System (CDSS) for Hemodialysis Management provide
 
 ## What it covers
 
-1. **Anemia and iron** — hemoglobin change, Eprex (epoetin alfa) weekly titration, and an IV iron ampoule plan. ESA is started only when the current weekly dose is missing and Hb is ≤10 g/dL. Weekly Eprex totals can include 10000 IU vials. Hypophosphatemia is flagged only for ferric carboxymaltose and ferric derisomaltose, not for iron sucrose or ferric gluconate.
+1. **Anemia and iron** — hemoglobin change, Eprex (epoetin alfa) weekly titration, and an IV iron ampoule plan. ESA is started only when the current weekly dose is missing and Hb is ≤10 g/dL. Hypophosphatemia is flagged only for ferric carboxymaltose and ferric derisomaltose, not for iron sucrose or ferric gluconate.
 2. **CKD-MBD** — phosphate binders, active vitamin D, and cinacalcet.
    - iPTH target is **2–9×** the laboratory upper limit (`iPTH_ULN`), not a fixed pg/mL range.
    - Sevelamer ceiling is **9 tabs/day** (800 mg). Calcium carbonate ceiling for hypocalcemia is **6 tabs/day**. Calcium carbonate is not increased once corrected calcium is above 9.5 mg/dL.
@@ -16,22 +16,16 @@ The  Clinical Decision Support System (CDSS) for Hemodialysis Management provide
    - **Calcitriol** is recorded as **mcg per hemodialysis session** (steps 0.25, 0.5, 0.75, 1, 1.5, 2; ceiling 2). A blank cell is unknown, not zero. Zero means not prescribed. The dose is increased only when corrected calcium and phosphate are both known, phosphate is ≤5.5 mg/dL, corrected calcium is ≤9.5 mg/dL, and corrected Ca × P is ≤55.
    - **Cinacalcet** is a daily dose only (30, 60, 90, or 180 mg). A blank cell is unknown, not zero. Zero means not prescribed. It is not started while calcium is low, and 180 mg/day is not increased further.
 3. **Volume and dialysis prescription** — interdialytic weight gain, ultrafiltration rate, dialysate sodium suggestion, and potassium bath (including digoxin and RAAS-blocker cautions). There is **no dialysate-calcium column**.
-4. **Time on dialysis and phosphate** — `Dialysis_Duration_Hours` is the length of **one** session. Weekly hours = duration × `Dialysis_Sessions_per_week` (default 3 if the session count is blank). If phosphate is >5.5 mg/dL **and** weekly time is under 12 hours, the note prefers more sessions toward at least 12 h/week before relying on binders alone. Three 4-hour sessions remove about 900 mg of phosphorus.
+4. **Time on dialysis and phosphate** — `Dialysis_Duration_Hours` is the length of **one** session. Weekly hours = duration × `Dialysis_Sessions_per_week` (default 3 if the session count is blank).
 
 Missing critical values are flagged. The engine does not silently treat a missing calcitriol or cinacalcet dose as zero.
 
-## Usage
-
-Place `Dialysis_CDSS_Input.xlsx` next to the script (or on the Desktop or in Downloads), then run:
-
-```bash
-python dialysis_cdss.py
-```
-
-The workbook must contain a sheet named `Input_Data` or `Patient_Data`. A two-row header is accepted: a group-label row (Identification, Lab Test, …) followed by the real column names.
+## Option A: Standalone Executable (Recommended for Clinical Workstations)
+1. Download `dialysis_cdss.exe` from the [Releases](../../releases) tab.
+2. Place your input workbook named `Dialysis_CDSS_Input.xlsx` in the same folder (or on your Desktop/Downloads).
+3. Double-click `dialysis_cdss.exe`. The output workbooks and Word documents will be generated in the same directory.
 
 ## Input columns
-
 Headers may use the short name or the unit-suffixed alias. Units below are the ones the rules expect.
 
 | Column | Meaning | Unit |
