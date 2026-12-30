@@ -1,5 +1,5 @@
 # Dialysis-CDSS
-The  Clinical Decision Support System (CDSS) for Hemodialysis Management provides rigorous clinical pharmacology and nephrology principles (congruent with KDIGO guidelines and UpTOdate). An algorithmic, rule-based **Clinical Decision Support System (CDSS)** developed in Python to streamline the longitudinal therapeutic management of patients undergoing maintenance hemodialysis (HD). 
+The  Clinical Decision Support System (CDSS) for Hemodialysis Management provides rigorous clinical pharmacology and nephrology principles (congruent with KDIGO guidelines and UpTodate). An algorithmic, rule-based **Clinical Decision Support System (CDSS)** developed in Python to streamline the longitudinal therapeutic management of patients undergoing maintenance hemodialysis (HD). 
 
 A rule-based **Clinical Decision Support System** for maintenance hemodialysis. It reads a monthly laboratory and medication workbook, applies transparent titration rules, and writes:
 
@@ -59,16 +59,16 @@ Headers may use the short name or the unit-suffixed alias. Units below are the o
 | `Phosphate`| Phosphate | mg/dL |
 | `Prev_Phosphate` | Previous phosphate | mg/dL |
 | `iPTH`| Intact PTH | pg/mL |
-| `iPTH_ULN` | Assay upper limit of normal | pg/mL |
-| `Prev_iPTH` | Previous iPTH | pg/mL |
+| `iPTH_ULN`| Assay upper limit of normal | pg/mL |
+| `Prev_iPTH`| Previous iPTH | pg/mL |
 | `Potassium`| Serum potassium | mEq/L |
-| `Serum_Na` | Serum sodium | mEq/L |
+| `Serum_Na`| Serum sodium | mEq/L |
 | `Dialysate_K`| Current potassium bath | mEq/L |
 | `Dialysate_Na`| Current dialysate sodium | mEq/L |
 | `Dialysis_Duration_Hours` | Length of one session, not the weekly total | h |
 | `Dialysis_Sessions_per_week` | Sessions per week (blank defaults to 3) | count |
 | `Kt_V` | Single-pool Kt/V | — |
-| `Current_Eprex_Dose_IU_week` | Current Epoetin dose | IU/week |
+| `Current_Eprex_Dose_IU_week` | Current Eprex dose | IU/week |
 | `Iron_Product` | sucrose, ferric gluconate, ferric carboxymaltose, or ferric derisomaltose | text |
 | `Current_Iron_Dose_mg_week` | Current IV iron | mg/week |
 | `Iron_Ampoule_Dose_mg` | Ampoule size used to count vials | mg |
@@ -83,5 +83,11 @@ Headers may use the short name or the unit-suffixed alias. Units below are the o
 | `Days_On_Aluminum` | Days on an aluminum binder | days |
 
 ## Disclaimer
+
 Dialysis-CDSS is an assistive audit for licensed clinicians. It does not replace judgment about acute illness (bleeding, hemolysis, sepsis, access failure) and it does not itself prescribe.
-Dialysis-CDSS is an assistive audit for licensed clinicians. It does not replace judgment about acute illness (bleeding, hemolysis, sepsis, access failure) and it does not itself prescribe.
+
+### Sodium gradient rule (dialysate Na vs serum Na)
+- **Continue current setting** is only suggested when the gradient (dialysate Na − serum Na) is within the **normal 0 to +3 mEq/L**.
+- **Gradient > +5 mEq/L:** do not continue; lower dialysate Na toward 136–138 mEq/L (post-HD thirst, high IDWG).
+- **Gradient < −3 mEq/L:** do not continue; raise dialysate Na toward 138–140 mEq/L (or serum Na − 2) to avoid cramps and intradialytic hypotension.
+- New numeric column **Recommended_Dialysate_Na**: keeps current dialysate Na when gradient is within −3 to +3 mEq/L; otherwise proposes serum Na + 1.5 mEq/L (target middle of normal 0 to +3), rounded to 0.5 and capped 136–145 mEq/L.
