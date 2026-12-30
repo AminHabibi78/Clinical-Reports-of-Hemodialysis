@@ -1,5 +1,5 @@
 # Dialysis-CDSS
-The  Clinical Decision Support System (CDSS) for Hemodialysis Management provides rigorous clinical pharmacology and nephrology principles (congruent with KDIGO guidelines and UpTOdate). An algorithmic, rule-based **Clinical Decision Support System (CDSS)** developed in Python to streamline the longitudinal therapeutic management of patients undergoing maintenance hemodialysis (HD). 
+The  Clinical Decision Support System (CDSS) for Hemodialysis Management provides rigorous clinical pharmacology and nephrology principles (congruent with KDIGO guidelines and UpTodate). An algorithmic, rule-based **Clinical Decision Support System (CDSS)** developed in Python to streamline the longitudinal therapeutic management of patients undergoing maintenance hemodialysis (HD). 
 
 A rule-based **Clinical Decision Support System** for maintenance hemodialysis. It reads a monthly laboratory and medication workbook, applies transparent titration rules, and writes:
 
@@ -10,17 +10,17 @@ A rule-based **Clinical Decision Support System** for maintenance hemodialysis. 
 
 ## What it covers
 
-1. **Anemia and iron** — hemoglobin change, Eprex (epoetin alfa) weekly titration, and an IV iron ampoule plan. ESA is started only when the current weekly dose is missing and Hb is ≤10 g/dL. Hypophosphatemia is flagged only for ferric carboxymaltose and ferric derisomaltose, not for iron sucrose or ferric gluconate.
+1. **Anemia and iron** — hemoglobin change, Eprex (epoetin alfa) weekly titration, and an IV iron ampoule plan. ESA is started only when the current weekly dose is missing and Hb is ≤10 g/dL. Hypophosphatemia is flagged only for ferric carboxymaltose and ferric derisomaltose.
 2. **CKD-MBD** — phosphate binders, active vitamin D, and cinacalcet.
    - iPTH target is **2–9×** the laboratory upper limit (`iPTH_ULN`), not a fixed pg/mL range.
-   - Sevelamer ceiling is **9 tabs/day** (800 mg). Calcium carbonate ceiling for hypocalcemia is **6 tabs/day**. Calcium carbonate is not increased once corrected calcium is above 9.5 mg/dL.
+   - Sevelamer ceiling is **9 tabs/day**. Calcium carbonate ceiling for hyperphosphatemia is **7 tabs/day** in three times with meals (maximum 1500 mg/day elemental calcium), and . Calcium carbonate is not increased once corrected calcium is above 9.5 mg/dL.
    - “Maximal phosphate lowering” means sevelamer is already ≥9 tabs/day **and** calcium carbonate is at its calcium-specific ceiling. Cinacalcet is not added for phosphate control before that ceiling is reached.
    - **Calcitriol** is recorded as **mcg per hemodialysis session** (steps 0.25, 0.5, 0.75, 1, 1.5, 2; ceiling 2). A blank cell is unknown, not zero. Zero means not prescribed. The dose is increased only when corrected calcium and phosphate are both known, phosphate is ≤5.5 mg/dL, corrected calcium is ≤9.5 mg/dL, and corrected Ca × P is ≤55.
    - **Cinacalcet** is a daily dose only (30, 60, 90, or 180 mg). A blank cell is unknown, not zero. Zero means not prescribed. It is not started while calcium is low, and 180 mg/day is not increased further.
 3. **Volume and dialysis prescription** — interdialytic weight gain, ultrafiltration rate, dialysate sodium suggestion, and potassium bath (including digoxin and RAAS-blocker cautions). There is **no dialysate-calcium column**.
 4. **Time on dialysis and phosphate** — `Dialysis_Duration_Hours` is the length of **one** session. Weekly hours = duration × `Dialysis_Sessions_per_week` (default 3 if the session count is blank). If phosphate is >5.5 mg/dL **and** weekly time is under 12 hours, the note prefers more sessions toward at least 12 h/week before relying on binders alone. Three 4-hour sessions remove about 900 mg of phosphorus.
 
-5. **Dialysis adequacy** — spKt/V is recalculated with the Daugirdas second-generation formula from pre/post BUN, session hours, and pre/post weights. A post-dialysis BUN at or above the pre-dialysis BUN is rejected (blank Kt/V with a flag) instead of producing a negative Kt/V. The per-session target depends on frequency: **≥1.2 for 3 or more sessions/week**, **≥1.8 for 2 sessions/week** (blank frequency is treated as 3).
+5. **Dialysis adequacy** — spKt/V is recalculated with the Daugirdas second-generation formula from pre/post BUN, session hours, and pre/post weights. A post-dialysis BUN at or above the pre-dialysis BUN is rejected (blank Kt/V with a flag). The per-session target depends on frequency: **≥1.2 for 3 or more sessions/week**, **≥1.8 for 2 sessions/week** (blank frequency is treated as 3). If the recalculated spKt/V falls **below 0.8**, the adequacy text is marked critical and explicitly recommends escalating to **4 dialysis sessions per week** (plus review of access, blood flow and dialyzer). `Pre_HD_Weight` has no silent 60 kg default: if it is blank the adequacy inputs are flagged, Kt/V falls back to an entered value (source marked `entered`), and weight-based outputs stay blank.
 
    Two derived adequacy indices are also reported:
    - **eKt/V** (equilibrated) = spKt/V − 0.6 × spKt/V / t + 0.03 (Daugirdas 2010), correcting for post-dialysis urea rebound.
@@ -46,27 +46,27 @@ Headers may use the short name or the unit-suffixed alias. Units below are the o
 | :--- | :--- | :--- |
 | `Patient_ID` | Medical record number (kept in the full audit and Word note; omitted from the short summary) | text |
 | `Patient_Name` | Patient name | text |
-| `Dry_Weight` / `Dry_Weight_kg` | Target dry weight | kg |
-| `Pre_HD_Weight` / `Pre_HD_Weight_kg` | Pre-dialysis weight | kg |
-| `Hb` / `Hb_g_dL` | Current hemoglobin | g/dL |
-| `Prev_Hb` / `Prev_Hb_g_dL` | Previous hemoglobin | g/dL |
-| `Ferritin` / `Ferritin_ng_mL` | Ferritin | ng/mL |
-| `TSAT` / `TSAT_percent` | Transferrin saturation | % |
-| `Total_Ca` / `Total_Ca_mg_dL` | Total calcium | mg/dL |
-| `Albumin` / `Albumin_g_dL` | Albumin (used for corrected calcium) | g/dL |
-| `Phosphate` / `Phosphate_mg_dL` | Phosphate | mg/dL |
+| `Dry_Weight`| Target dry weight | kg |
+| `Pre_HD_Weight`| Pre-dialysis weight | kg |
+| `Hb`| Current hemoglobin | g/dL |
+| `Prev_Hb`| Previous hemoglobin | g/dL |
+| `Ferritin`| Ferritin | ng/mL |
+| `TSAT`| Transferrin saturation | % |
+| `Total_Ca`| Total calcium | mg/dL |
+| `Albumin`| Albumin (used for corrected calcium) | g/dL |
+| `Phosphate`| Phosphate | mg/dL |
 | `Prev_Phosphate` | Previous phosphate | mg/dL |
-| `iPTH` / `iPTH_pg_mL` | Intact PTH | pg/mL |
+| `iPTH`| Intact PTH | pg/mL |
 | `iPTH_ULN` | Assay upper limit of normal | pg/mL |
 | `Prev_iPTH` | Previous iPTH | pg/mL |
-| `Potassium` / `Potassium_mEq_L` | Serum potassium | mEq/L |
+| `Potassium` | Serum potassium | mEq/L |
 | `Serum_Na` | Serum sodium | mEq/L |
-| `Dialysate_K` / `Dialysate_K_mEq_L` | Current potassium bath | mEq/L |
-| `Dialysate_Na` / `Dialysate_Na_mEq_L` | Current dialysate sodium | mEq/L |
+| `Dialysate_K`| Current potassium bath | mEq/L |
+| `Dialysate_Na` | Current dialysate sodium | mEq/L |
 | `Dialysis_Duration_Hours` | Length of one session, not the weekly total | h |
 | `Dialysis_Sessions_per_week` | Sessions per week (blank defaults to 3) | count |
 | `Kt_V` | Single-pool Kt/V | — |
-| `Current_Eprex_Dose_IU_week` | Current Eprex dose | IU/week |
+| `Current_Eprex_Dose_IU_week` | Current Epoetin dose | IU/week |
 | `Iron_Product` | sucrose, ferric gluconate, ferric carboxymaltose, or ferric derisomaltose | text |
 | `Current_Iron_Dose_mg_week` | Current IV iron | mg/week |
 | `Iron_Ampoule_Dose_mg` | Ampoule size used to count vials | mg |
