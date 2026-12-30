@@ -17,14 +17,14 @@ A rule-based **Clinical Decision Support System** for maintenance hemodialysis. 
    - “Maximal phosphate lowering” means sevelamer is already ≥9 tabs/day **and** calcium carbonate is at its calcium-specific ceiling. Cinacalcet is not added for phosphate control before that ceiling is reached.
    - **Calcitriol** is recorded as **mcg per hemodialysis session** (steps 0.25, 0.5, 0.75, 1, 1.5, 2; ceiling 2). A blank cell is unknown, not zero. Zero means not prescribed. The dose is increased only when corrected calcium and phosphate are both known, phosphate is ≤5.5 mg/dL, corrected calcium is ≤9.5 mg/dL, and corrected Ca × P is ≤55.
    - **Cinacalcet** is a daily dose only (30, 60, 90, or 180 mg). A blank cell is unknown, not zero. Zero means not prescribed. It is not started while calcium is low, and 180 mg/day is not increased further.
-Dialysis adequacy is the second-generation Daugirdas single-pool Kt/V:
-
-`spKt/V = -ln(R - 0.008 × t) + (4 - 3.5 × R) × UF / W`
-
-`R` is post-BUN / pre-BUN, `t` is `Dialysis_Duration_Hours`, `UF` is pre-weight minus post-weight (kg as liters), and `W` is post-weight. URR is `(1 - R) × 100`. The same expression is an Excel formula in the `Kt_V` column of the input workbook. The script recalculates it (Excel formulas are not trusted as already-evaluated numbers) and still treats a session Kt/V of at least 1.2 as the thrice-weekly target.
-
 3. **Volume and dialysis prescription** — interdialytic weight gain, ultrafiltration rate, dialysate sodium suggestion, and potassium bath (including digoxin and RAAS-blocker cautions). There is **no dialysate-calcium column**.
 4. **Time on dialysis and phosphate** — `Dialysis_Duration_Hours` is the length of **one** session. Weekly hours = duration × `Dialysis_Sessions_per_week` (default 3 if the session count is blank). If phosphate is >5.5 mg/dL **and** weekly time is under 12 hours, the note prefers more sessions toward at least 12 h/week before relying on binders alone. Three 4-hour sessions remove about 900 mg of phosphorus.
+
+5. **Dialysis adequacy** — spKt/V is recalculated with the Daugirdas second-generation formula from pre/post BUN, session hours, and pre/post weights. A post-dialysis BUN at or above the pre-dialysis BUN is rejected (blank Kt/V with a flag) instead of producing a negative Kt/V. The per-session target depends on frequency: **≥1.2 for 3 or more sessions/week**, **≥1.8 for 2 sessions/week** (blank frequency is treated as 3). `Pre_HD_Weight` has no silent 60 kg default: if it is blank the adequacy inputs are flagged, Kt/V falls back to an entered value (source marked `entered`), and weight-based outputs stay blank.
+
+   Two derived adequacy indices are also reported:
+   - **eKt/V** (equilibrated) = spKt/V − 0.6 × spKt/V / t + 0.03 (Daugirdas 2010), correcting for post-dialysis urea rebound.
+   - **stdKt/V** (weekly standard Kt/V) = (10080·a/t) / (a/eKt/V + 10080/(N·t) − 1), where a = 1 − exp(−eKt/V), t = session minutes, N = sessions/week (Leypoldt/Daugirdas; no residual kidney urea clearance), with the KDOQI 2015 target of **≥2.3**. This simplified form does not include residual kidney urea clearance, so patients with residual urine output have a slightly higher true stdKt/V than the reported value.
 
 Missing critical values are flagged. The engine does not silently treat a missing calcitriol or cinacalcet dose as zero.
 
@@ -65,10 +65,7 @@ Headers may use the short name or the unit-suffixed alias. Units below are the o
 | `Dialysate_Na` / `Dialysate_Na_mEq_L` | Current dialysate sodium | mEq/L |
 | `Dialysis_Duration_Hours` | Length of one session, not the weekly total | h |
 | `Dialysis_Sessions_per_week` | Sessions per week (blank defaults to 3) | count |
-| `Pre_BUN` | Predialysis BUN (urea nitrogen) | mg/dL |
-| `Post_BUN` | Postdialysis BUN, drawn at the end of the same session | mg/dL |
-| `Post_HD_Weight` | Weight immediately after that session | kg |
-| `Kt_V` | Single-pool Kt/V. Leave this cell as the sheet formula. It is filled from the Daugirdas equation below and does not need to be typed. A typed number is used only when BUN or post-weight is blank | — |
+| `Kt_V` | Single-pool Kt/V | — |
 | `Current_Eprex_Dose_IU_week` | Current Eprex dose | IU/week |
 | `Iron_Product` | sucrose, ferric gluconate, ferric carboxymaltose, or ferric derisomaltose | text |
 | `Current_Iron_Dose_mg_week` | Current IV iron | mg/week |
@@ -84,5 +81,5 @@ Headers may use the short name or the unit-suffixed alias. Units below are the o
 | `Days_On_Aluminum` | Days on an aluminum binder | days |
 
 ## Disclaimer
-
+Dialysis-CDSS is an assistive audit for licensed clinicians. It does not replace judgment about acute illness (bleeding, hemolysis, sepsis, access failure) and it does not itself prescribe.
 Dialysis-CDSS is an assistive audit for licensed clinicians. It does not replace judgment about acute illness (bleeding, hemolysis, sepsis, access failure) and it does not itself prescribe.
