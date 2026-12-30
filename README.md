@@ -10,7 +10,7 @@ A rule-based **Clinical Decision Support System** for maintenance hemodialysis. 
 
 ## What it covers
 
-1. **Anemia and iron** — hemoglobin change, Eprex (epoetin alfa) weekly titration, and an IV iron ampoule plan. ESA is started only when the current weekly dose is missing and Hb is ≤10 g/dL. Weekly Eprex totals can include 10000 IU vials. Hypophosphatemia is flagged only for ferric carboxymaltose and ferric derisomaltose, not for iron sucrose or ferric gluconate.
+1. **Anemia and iron** — hemoglobin change, Eprex (epoetin alfa) weekly titration, and an IV iron ampoule plan. ESA is started only when the current weekly dose is missing and Hb is ≤10 g/dL. Hypophosphatemia is flagged only for ferric carboxymaltose and ferric derisomaltose, not for iron sucrose or ferric gluconate.
 2. **CKD-MBD** — phosphate binders, active vitamin D, and cinacalcet.
    - iPTH target is **2–9×** the laboratory upper limit (`iPTH_ULN`), not a fixed pg/mL range.
    - Sevelamer ceiling is **9 tabs/day** (800 mg). Calcium carbonate ceiling for hypocalcemia is **6 tabs/day**. Calcium carbonate is not increased once corrected calcium is above 9.5 mg/dL.
@@ -20,7 +20,7 @@ A rule-based **Clinical Decision Support System** for maintenance hemodialysis. 
 3. **Volume and dialysis prescription** — interdialytic weight gain, ultrafiltration rate, dialysate sodium suggestion, and potassium bath (including digoxin and RAAS-blocker cautions). There is **no dialysate-calcium column**.
 4. **Time on dialysis and phosphate** — `Dialysis_Duration_Hours` is the length of **one** session. Weekly hours = duration × `Dialysis_Sessions_per_week` (default 3 if the session count is blank). If phosphate is >5.5 mg/dL **and** weekly time is under 12 hours, the note prefers more sessions toward at least 12 h/week before relying on binders alone. Three 4-hour sessions remove about 900 mg of phosphorus.
 
-5. **Dialysis adequacy** — spKt/V is recalculated with the Daugirdas second-generation formula from pre/post BUN, session hours, and pre/post weights. A post-dialysis BUN at or above the pre-dialysis BUN is rejected (blank Kt/V with a flag) instead of producing a negative Kt/V. The per-session target depends on frequency: **≥1.2 for 3 or more sessions/week**, **≥1.8 for 2 sessions/week** (blank frequency is treated as 3). `Pre_HD_Weight` has no silent 60 kg default: if it is blank the adequacy inputs are flagged, Kt/V falls back to an entered value (source marked `entered`), and weight-based outputs stay blank.
+5. **Dialysis adequacy** — spKt/V is recalculated with the Daugirdas second-generation formula from pre/post BUN, session hours, and pre/post weights. A post-dialysis BUN at or above the pre-dialysis BUN is rejected (blank Kt/V with a flag) instead of producing a negative Kt/V. The per-session target depends on frequency: **≥1.2 for 3 or more sessions/week**, **≥1.8 for 2 sessions/week** (blank frequency is treated as 3).
 
    Two derived adequacy indices are also reported:
    - **eKt/V** (equilibrated) = spKt/V − 0.6 × spKt/V / t + 0.03 (Daugirdas 2010), correcting for post-dialysis urea rebound.
